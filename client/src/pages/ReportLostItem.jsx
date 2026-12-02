@@ -94,6 +94,7 @@ export default function ReportLostItem() {
       formData.append("location", form.location.trim());
       formData.append("dateLost", form.dateLost);
       formData.append("description", form.description.trim());
+      formData.append("secretDetail", form.secretDetail.trim());
 
       if (image) {
         formData.append("image", image);

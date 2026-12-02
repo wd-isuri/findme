@@ -122,7 +122,7 @@ export default function HomePage() {
               </Link>
 
               <Link
-                to="/items"
+                to="/report/found"
                 className="inline-flex items-center justify-center gap-2.5 bg-white hover:bg-[#F3EFE7] text-[#0C4E55] font-semibold px-6 py-3.5 rounded-xl border-2 border-[#0C4E55] shadow-xs transition active:scale-95"
               >
                 <Compass className="w-5 h-5 text-[#0C4E55]" />

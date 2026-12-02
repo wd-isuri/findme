@@ -5,6 +5,7 @@ import HomePage from './pages/HomePage.jsx'
 import BrowseItems from "./pages/BrowseItems.jsx";
 import ItemDetails from "./pages/ItemDetails.jsx";
 import ReportLostItem from "./pages/ReportLostItem.jsx";
+import ReportFoundItem from "./pages/ReportFoundItem";
 
 function ReportPage() {
   return (
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/items/:id" element={<ItemDetails />} />
           <Route path="/report" element={<ReportLostItem />} />
           <Route path="/report/lost" element={<ReportLostItem />} />
+          <Route path="/report/found" element={<ReportFoundItem />} />
           <Route path="/alerts" element={<AlertsPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Routes>
