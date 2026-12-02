@@ -1,68 +1,107 @@
 
-import Item from '../models/Item.js';
+import Item from "../models/Item.js";
 
+// Create Item
 export const createItem = async (req, res) => {
   try {
-    const itemData = {...req.body};
-      if (req.file) {
-            itemData.imageUrl = `/uploads/${req.file.filename}`;
-          }
+    const {
+      title,
+      description,
+      category,
+      type,
+      dateLost,
+      location,
+      secretDetail,
+    } = req.body;
+
+    const itemData = {
+      title,
+      description,
+      category,
+      type,
+      dateLost: dateLost || null,
+      location,
+      secretDetail: secretDetail || "",
+    };
+
+    if (req.file) {
+      itemData.imageUrl = `/uploads/${req.file.filename}`;
+    }
 
     const newItem = await Item.create(itemData);
-    // 2. Reply with success and the saved item
+
+    const publicItem = newItem.toObject();
+    delete publicItem.secretDetail;
+
     res.status(201).json({
       success: true,
-      message: 'Item reported successfully!',
-      data: newItem,
+      message: "Item reported successfully!",
+      data: publicItem,
     });
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message,
+      message: "Unable to report item. Please check your details.",
     });
   }
 };
+
+// Get All Items
 export const getItems = async (req, res) => {
-  try{
-    const {category,type,search} = req.query;
-    let query ={};
-    if(category){
+  try {
+    const { category, type, search } = req.query;
+    const query = {};
+
+    if (category) {
       query.category = category;
     }
+
     if (type) {
       query.type = type.toUpperCase();
     }
-    if (search){
+
+    if (search) {
+      const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
+
       query.$or = [
-        {title:{$regex:search,$options: 'i'}},
-        {description:{$regex:search,$options: 'i'}},
-      ]
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { description: { $regex: escapedSearch, $options: "i" } },
+      ];
     }
 
-    const items = (await Item.find(query).sort({ createdAt: -1 }));
+    const items = await Item.find(query)
+      .select("-secretDetail")
+      .sort({ createdAt: -1 });
+
     res.status(200).json({
-      success:true,
-      count:items.length,
-      data:items,
+      success: true,
+      count: items.length,
+      data: items,
     });
-  }catch (error){
+  } catch (error) {
     res.status(500).json({
-      success:false,
-      message: 'Server error while fetching items',
+      success: false,
+      message: "Server error while fetching items",
     });
   }
-  };
+};
 
-  // Get a single item by its ID
+// Get Item by ID
 export const getItemById = async (req, res) => {
   try {
-    const item = await Item.findById(req.params.id);
+    const item = await Item.findById(req.params.id)
+      .select("-secretDetail");
+
     if (!item) {
       return res.status(404).json({
         success: false,
-        message: 'Item not found',
+        message: "Item not found",
       });
     }
+
     res.status(200).json({
       success: true,
       data: item,
@@ -70,8 +109,7 @@ export const getItemById = async (req, res) => {
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: 'Invalid item ID',
+      message: "Invalid item ID",
     });
   }
 };
-
