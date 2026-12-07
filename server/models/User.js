@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+// User Schema
 const userSchema = new mongoose.Schema(
   {
     name: {
@@ -14,6 +15,10 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
+      match: [
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+        'Please enter a valid email address',
+      ],
     },
     studentId: {
       type: String,
@@ -24,11 +29,17 @@ const userSchema = new mongoose.Schema(
     phone: {
       type: String,
       default: '',
+      trim: true,
     },
     password: {
       type: String,
       required: [true, 'Please add a password'],
-      minlength: [6, 'Password must be at least 6 characters'],
+      minlength: [8, 'Password must be at least 8 characters'],
+      select: false,
+      validate: {
+        validator: (value) => Buffer.byteLength(value, 'utf8') <= 72,
+        message: 'Password must not exceed 72 bytes',
+      },
     },
     role: {
       type: String,
@@ -41,20 +52,28 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// 🔒 Before saving, scramble (hash) the password using bcrypt
-userSchema.pre('save', async function (next) {
-  // Only hash the password if it has been modified (or is new)
+// Password Hashing
+userSchema.pre('save', async function () {
   if (!this.isModified('password')) {
-    return next();
+    return;
   }
+
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });
 
-// 🔑 Helper function: Compare entered password with hashed password in database
+// Password Verification
 userSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
+  return bcrypt.compare(enteredPassword, this.password);
 };
+
+// Remove Password from JSON Responses
+userSchema.set('toJSON', {
+  transform: function (doc, ret) {
+    delete ret.password;
+    return ret;
+  },
+});
 
 const User = mongoose.model('User', userSchema);
 
