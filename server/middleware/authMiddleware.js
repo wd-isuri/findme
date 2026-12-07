@@ -1,37 +1,69 @@
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import User from '../models/User.js';
 
+// Authentication Middleware
 export const protect = async (req, res, next) => {
-  let token;
+  const authorization = req.headers.authorization;
 
-  // 1. Check if token was sent in the Authorization header: "Bearer eyJhbGciOi..."
   if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith('Bearer')
+    !authorization ||
+    !/^Bearer\s+\S+$/i.test(authorization)
   ) {
-    try {
-      // 2. Extract token from string ("Bearer <token>")
-      token = req.headers.authorization.split(' ')[1];
-
-      // 3. Verify token with our secret key
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-      // 4. Find the user in MongoDB and attach to req.user (excluding password)
-      req.user = await User.findById(decoded.id).select('-password');
-
-      next(); // Continue to the controller!
-    } catch (error) {
-      return res.status(401).json({
-        success: false,
-        message: 'Not authorized, invalid token',
-      });
-    }
-  }
-
-  if (!token) {
     return res.status(401).json({
       success: false,
-      message: 'Not authorized, no token provided',
+      message: 'Not authorized, no valid token provided',
     });
   }
+
+  const token = authorization.split(/\s+/)[1];
+
+  let decoded;
+
+  // Verify JWT Token
+  try {
+    decoded = jwt.verify(token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    });
+
+    if (
+      typeof decoded.id !== 'string' ||
+      !mongoose.isValidObjectId(decoded.id)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token',
+      });
+    }
+  } catch (error) {
+    return res.status(401).json({
+      success: false,
+      message:
+        error.name === 'TokenExpiredError'
+          ? 'Session expired. Please log in again'
+          : 'Not authorized, invalid token',
+    });
+  }
+
+  // Retrieve Authenticated User
+  try {
+    const user = await User.findById(decoded.id)
+      .select('-password');
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'User account no longer exists',
+      });
+    }
+
+    req.user = user;
+  } catch (error) {
+    return res.status(500).json({
+      success: false,
+      message: 'Server error during authentication',
+    });
+  }
+
+  next();
 };
