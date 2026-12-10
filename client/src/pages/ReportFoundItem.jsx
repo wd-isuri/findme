@@ -100,9 +100,12 @@ export default function ReportFoundItem() {
         formData.append("image", image);
       }
 
+      const token = sessionStorage.getItem("findme_token");
+
       const response = await axios.post(
         `${API_URL}/api/items`,
-        formData
+        formData,
+        { headers: { Authorization: `Bearer ${token}` } }
       );
 
       navigate(`/items/${response.data.data._id}`);
