@@ -46,6 +46,11 @@ const itemSchema = new mongoose.Schema(
             enum: ['OPEN', 'PENDING_CLAIM', 'RECOVERED'],
             default: 'OPEN',
         },
+        reportedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'User',
+            default: null,
+        },
     },
         {
         timestamps: true,

@@ -22,6 +22,7 @@ export const createItem = async (req, res) => {
       dateLost: dateLost || null,
       location,
       secretDetail: secretDetail || "",
+      reportedBy: req.user._id,
     };
 
     if (req.file) {
